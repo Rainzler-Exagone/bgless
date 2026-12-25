@@ -1,0 +1,46 @@
+name : deploy imagine
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+
+    steps:
+       - name : Checkout code
+         uses : actions/checkout@v3
+
+       - name : Login to GHCR
+         run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io \
+            -u "${{ github.actor }}" \
+            --password-stdin
+
+       - name : Build Docker image
+         run: |
+          docker build -t ghcr.io/rainzler-exagone/imagine:latest .
+
+       - name: Push Docker image
+         run: |
+          docker push ghcr.io/rainzler-exagone/imagine:latest
+      
+       - name: Deploy to EC2
+         uses: appleboy/ssh-action@v1
+         with:
+           host: ${{ secrets.EC2_HOST }}
+           username: ubuntu
+           key: ${{ secrets.EC2_SSH_KEY }}
+           script: |
+            docker pull ghcr.io/rainzler-exagone/imagine:latest
+            docker stop imagine || true
+            docker rm imagine || true
+            docker run -d \
+              --name imagine \
+              --restart unless-stopped \
+              -p 80:80 \
+              ghcr.io/rainzler-exagone/imagine:latest
+    
