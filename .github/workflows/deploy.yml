@@ -32,7 +32,11 @@ jobs:
        - name: Push Docker image
          run: |
           docker push ghcr.io/rainzler-exagone/imagine:latest
-      
+       - name: Get Runner Public IP
+         run: |
+          echo "Runner public IP:"
+          curl -4 https://checkip.amazonaws.com
+
        - name: Deploy to EC2
          uses: appleboy/ssh-action@v1
          with:
