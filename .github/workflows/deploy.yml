@@ -67,10 +67,10 @@ jobs:
              --document-name "AWS-RunShellScript" \
              --comment "Deploy Imagine Client" \
              --parameters 'commands=[
-               "docker pull ghcr.io/rainzler-exagone/imagine-client:latest",
-               "docker stop imagine-client-container || true",
-               "docker rm imagine-client-container || true",
-               "docker run -d --name imagine-client-container --restart unless-stopped -p 80:5173 ghcr.io/rainzler-exagone/imagine-client:latest"
+               "docker pull ghcr.io/rainzler-exagone/imagine:latest",
+               "docker stop imagine || true",
+               "docker rm imagine || true",
+               "docker run -d --name imagine --restart unless-stopped -p 80:5173 ghcr.io/rainzler-exagone/imagine-client:latest"
              ]' \
              --query "Command.CommandId" \
              --output text) 
