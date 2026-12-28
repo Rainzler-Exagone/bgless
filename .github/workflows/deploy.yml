@@ -6,6 +6,7 @@ on:
       - main
 
 permissions:
+  id-token: write
   contents: read
   packages: write
   
@@ -32,24 +33,56 @@ jobs:
        - name: Push Docker image
          run: |
           docker push ghcr.io/rainzler-exagone/imagine:latest
-       - name: Get Runner Public IP
-         run: |
-          echo "Runner public IP:"
-          curl -4 https://checkip.amazonaws.com
-
-       - name: Deploy to EC2
-         uses: appleboy/ssh-action@v1
+        
+       - name: Configure AWS credentials
+         uses: aws-actions/configure-aws-credentials@v4
          with:
-           host: ${{ secrets.EC2_HOST }}
-           username: ubuntu
-           key: ${{ secrets.EC2_SSH_KEY }}
-           script: |
-            docker pull ghcr.io/rainzler-exagone/imagine:latest
-            docker stop imagine || true
-            docker rm imagine || true
-            docker run -d \
-              --name imagine \
-              --restart unless-stopped \
-              -p 80:80 \
-              ghcr.io/rainzler-exagone/imagine:latest
+           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+           aws-region: eu-north-1
+          
+      
+
+      #  - name: Deploy to EC2
+      #    uses: appleboy/ssh-action@v1
+      #    with:
+      #      host: ${{ secrets.EC2_HOST }}
+      #      username: ubuntu
+      #      key: ${{ secrets.EC2_SSH_KEY }}
+      #      script: |
+      #       docker pull ghcr.io/rainzler-exagone/imagine:latest
+      #       docker stop imagine || true
+      #       docker rm imagine || true
+      #       docker run -d \
+      #         --name imagine \
+      #         --restart unless-stopped \
+      #         -p 80:80 \
+      #         ghcr.io/rainzler-exagone/imagine:latest
     
+       - name: Deploy using SSM
+         env:
+           EC2_INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+         run: |
+           COMMAND_ID=$(aws ssm send-command \
+             --instance-ids "$EC2_INSTANCE_ID" \
+             --document-name "AWS-RunShellScript" \
+             --comment "Deploy Imagine Client" \
+             --parameters 'commands=[
+               "docker pull ghcr.io/rainzler-exagone/imagine-client:latest",
+               "docker stop imagine-client-container || true",
+               "docker rm imagine-client-container || true",
+               "docker run -d --name imagine-client-container --restart unless-stopped -p 80:5173 ghcr.io/rainzler-exagone/imagine-client:latest"
+             ]' \
+             --query "Command.CommandId" \
+             --output text) 
+           echo "SSM Command ID: $COMMAND_ID" 
+           aws ssm wait command-executed \
+             --command-id "$COMMAND_ID" \
+             --instance-id "$EC2_INSTANCE_ID" || {
+               aws ssm get-command-invocation \
+                 --command-id "$COMMAND_ID" \
+                 --instance-id "$EC2_INSTANCE_ID"
+               exit 1
+             } 
+           aws ssm get-command-invocation \
+             --command-id "$COMMAND_ID" \
+             --instance-id "$EC2_INSTANCE_ID"
