@@ -73,7 +73,7 @@ jobs:
                "docker pull ghcr.io/rainzler-exagone/imagine:latest",
                "docker stop imagine || true",
                "docker rm imagine || true",
-               "docker run -d --name imagine --restart unless-stopped -p 80:5173 ghcr.io/rainzler-exagone/imagine:latest"
+               "docker run -d --name imagine --restart unless-stopped -p 80:80 ghcr.io/rainzler-exagone/imagine:latest"
              ]' \
              --query "Command.CommandId" \
              --output text) 
