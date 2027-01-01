@@ -36,21 +36,6 @@ jobs:
        
        
        
-
-          
-       - name: Inspect GitHub OIDC claims
-         uses: actions/github-script@v7
-         with:
-           script: |
-             const token = await core.getIDToken('sts.amazonaws.com');
-             const payload = JSON.parse(
-               Buffer.from(token.split('.')[1], 'base64url').toString()
-             );
-             console.log("Repository:", payload.repository);
-             console.log("Subject:", payload.sub);
-             console.log("Audience:", payload.aud);
-             console.log("Ref:", payload.ref);    
-
           
        - name: Configure AWS credentials
          uses: aws-actions/configure-aws-credentials@v4
@@ -73,7 +58,7 @@ jobs:
                "docker pull ghcr.io/rainzler-exagone/imagine:latest",
                "docker stop imagine || true",
                "docker rm imagine || true",
-               "docker run -d --name imagine --restart unless-stopped -p 80:80 ghcr.io/rainzler-exagone/imagine:latest"
+               "docker run -d --name imagine --restart unless-stopped -p 127.0.0.1:3000:80 ghcr.io/rainzler-exagone/imagine:latest"
              ]' \
              --query "Command.CommandId" \
              --output text) 
